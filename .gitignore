@@ -23,3 +23,6 @@ api/.wrangler/
 car/build/
 car/dist/
 player/.kotlin/
+
+# Local wrangler state
+.wrangler/
