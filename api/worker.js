@@ -261,8 +261,12 @@ async function googleCallback(url, env, request) {
   if (!user) {
     user = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
     if (user) {
-      // Same verified email as an existing password account: link it.
-      await env.DB.prepare("UPDATE users SET google_sub = ? WHERE id = ?").bind(claims.sub, user.id).run();
+      // Same verified email as an existing account: link it to Google, end its password sign-in
+      // (an empty hash never matches a login), and sign out its existing sessions.
+      await env.DB.batch([
+        env.DB.prepare("UPDATE users SET google_sub = ?, hash = '' WHERE id = ?").bind(claims.sub, user.id),
+        env.DB.prepare("DELETE FROM sessions WHERE user = ?").bind(user.id),
+      ]);
     } else {
       const id = crypto.randomUUID();
       // No password: a random salt and an empty hash can never match a login attempt.
