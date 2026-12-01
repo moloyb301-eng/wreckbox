@@ -148,7 +148,8 @@ export default {
       }
       return json({ error: "not found" }, 404);
     } catch (e) {
-      return json({ error: "server error: " + (e && e.message) }, 500);
+      console.error(e);
+      return json({ error: "server error" }, 500);
     }
   },
 };
