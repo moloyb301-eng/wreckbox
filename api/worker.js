@@ -75,7 +75,8 @@ export default {
       if (route === "POST /v1/password") return await changePassword(request, env, user);
       if (route === "POST /v1/link/start") {
         const code = b64url(crypto.getRandomValues(new Uint8Array(16)));
-        await env.LIBRARY.put(`link:${code}`, JSON.stringify({ user: user.id }), { expirationTtl: 600 });
+        // The code is tied to the session that showed it: it stops working once that session ends.
+        await env.LIBRARY.put(`link:${code}`, JSON.stringify({ user: user.id, session: await sha256(bearer(request)) }), { expirationTtl: 600 });
         return json({ code, expires: Date.now() + 600000 });
       }
       if (route === "GET /v1/blobs") {
@@ -306,6 +307,8 @@ async function claimLink(request, env) {
     return json({ error: "This code has expired — show a fresh one on your computer (Sync to phone)." }, 400);
   }
   await env.LIBRARY.delete(`link:${code}`);
+  const showing = saved.session && (await env.DB.prepare("SELECT 1 FROM sessions WHERE hash = ? AND user = ?").bind(saved.session, saved.user).first());
+  if (!showing) return json({ error: "This code has expired — show a fresh one on your computer (Sync to phone)." }, 400);
   const user = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(saved.user).first();
   if (!user) return json({ error: "Account not found." }, 404);
   return json({ token: await newSession(env, user.id, request), user: publicUser(user) });
