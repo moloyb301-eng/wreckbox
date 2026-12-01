@@ -28,6 +28,8 @@ class Tunnel extends ChangeNotifier {
   bool get running => _proc != null && url != null;
 
   /// The pinned cloudflared release and the SHA-256 of each asset it publishes. A download is kept only if it matches.
+  /// Each value is the hash of the downloaded file as GitHub lists it for the asset; for the .tgz that is the archive,
+  /// not the binary inside (the release notes list the binary's hash).
   static const _cloudflaredVersion = '2026.11.2';
   static const _cloudflaredSha256 = {
     'cloudflared-windows-amd64.exe': '555b46c85582461d189cac30d14ad05480d612613801be9f110b8ce08c5b2113',
@@ -56,6 +58,8 @@ class Tunnel extends ChangeNotifier {
       throw Exception('Cloudflare tunnel tool failed its checksum; it was not installed');
     }
     await binary.parent.create(recursive: true);
+    // Written under a temporary name and made executable first, so only a complete, runnable file gets the real name.
+    final part = File('${binary.path}.part');
     if (asset.endsWith('.tgz')) {
       final tmp = await Directory.systemTemp.createTemp('cloudflared-unpack');
       try {
@@ -63,18 +67,18 @@ class Tunnel extends ChangeNotifier {
         await tgz.writeAsBytes(r.bodyBytes, flush: true);
         final x = await Process.run('tar', ['-xzf', tgz.path, '-C', tmp.path]);
         if (x.exitCode != 0) throw Exception('unpack failed');
-        final part = File('${binary.path}.part');
         await File(p.join(tmp.path, 'cloudflared')).copy(part.path);
-        await part.rename(binary.path);
       } finally {
         await tmp.delete(recursive: true);
       }
     } else {
-      final part = File('${binary.path}.part');
       await part.writeAsBytes(r.bodyBytes, flush: true);
-      await part.rename(binary.path);
     }
-    if (!Platform.isWindows) await Process.run('chmod', ['+x', binary.path]);
+    if (!Platform.isWindows) {
+      final c = await Process.run('chmod', ['+x', part.path]);
+      if (c.exitCode != 0) throw Exception('install failed');
+    }
+    await part.rename(binary.path);
   }
 
   Future<void> start() async {
