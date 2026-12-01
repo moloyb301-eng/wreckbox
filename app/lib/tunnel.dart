@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -26,27 +27,52 @@ class Tunnel extends ChangeNotifier {
 
   bool get running => _proc != null && url != null;
 
-  static File get binary => File(p.join(AppPaths.settingsDir.path, Platform.isWindows ? 'cloudflared.exe' : 'cloudflared'));
+  /// The pinned cloudflared release and the SHA-256 of each asset it publishes. A download is kept only if it matches.
+  static const _cloudflaredVersion = '2026.11.2';
+  static const _cloudflaredSha256 = {
+    'cloudflared-windows-amd64.exe': '555b46c85582461d189cac30d14ad05480d612613801be9f110b8ce08c5b2113',
+    'cloudflared-darwin-arm64.tgz': 'f6d58eeec91ad1ec5fd1f7e4a587303772929b2625be5d24068033851c36ff55',
+    'cloudflared-linux-amd64': '56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf',
+  };
 
-  /// Downloads Cloudflare's cloudflared once (≈ 40 MB) into the app's folder.
+  static String get _asset => Platform.isWindows
+      ? 'cloudflared-windows-amd64.exe'
+      : (Platform.isMacOS ? 'cloudflared-darwin-arm64.tgz' : 'cloudflared-linux-amd64');
+
+  // The version is part of the file name, so a binary from another release is never picked up.
+  static File get binary => File(p.join(AppPaths.settingsDir.path,
+      Platform.isWindows ? 'cloudflared-$_cloudflaredVersion.exe' : 'cloudflared-$_cloudflaredVersion'));
+
+  /// Downloads the pinned cloudflared release once (≈ 40 MB) into the app's folder.
   static Future<void> _ensureBinary(void Function(String) log) async {
     if (await binary.exists()) return;
-    const base = 'https://github.com/cloudflare/cloudflared/releases/latest/download';
-    final asset = Platform.isWindows
-        ? 'cloudflared-windows-amd64.exe'
-        : (Platform.isMacOS ? 'cloudflared-darwin-arm64.tgz' : 'cloudflared-linux-amd64');
+    final asset = _asset;
     log('Downloading Cloudflare tunnel tool…');
-    final r = await http.get(Uri.parse('$base/$asset'));
+    final url = 'https://github.com/cloudflare/cloudflared/releases/download/$_cloudflaredVersion/$asset';
+    final r = await http.get(Uri.parse(url));
     if (r.statusCode != 200) throw Exception('download failed (${r.statusCode})');
+    // Verify the downloaded bytes before anything is written, unpacked or run.
+    if (sha256.convert(r.bodyBytes).toString() != _cloudflaredSha256[asset]) {
+      throw Exception('Cloudflare tunnel tool failed its checksum; it was not installed');
+    }
     await binary.parent.create(recursive: true);
     if (asset.endsWith('.tgz')) {
-      final tgz = File('${binary.path}.tgz');
-      await tgz.writeAsBytes(r.bodyBytes);
-      final x = await Process.run('tar', ['-xzf', tgz.path, '-C', binary.parent.path]);
-      await tgz.delete();
-      if (x.exitCode != 0) throw Exception('unpack failed');
+      final tmp = await Directory.systemTemp.createTemp('cloudflared-unpack');
+      try {
+        final tgz = File(p.join(tmp.path, asset));
+        await tgz.writeAsBytes(r.bodyBytes, flush: true);
+        final x = await Process.run('tar', ['-xzf', tgz.path, '-C', tmp.path]);
+        if (x.exitCode != 0) throw Exception('unpack failed');
+        final part = File('${binary.path}.part');
+        await File(p.join(tmp.path, 'cloudflared')).copy(part.path);
+        await part.rename(binary.path);
+      } finally {
+        await tmp.delete(recursive: true);
+      }
     } else {
-      await binary.writeAsBytes(r.bodyBytes);
+      final part = File('${binary.path}.part');
+      await part.writeAsBytes(r.bodyBytes, flush: true);
+      await part.rename(binary.path);
     }
     if (!Platform.isWindows) await Process.run('chmod', ['+x', binary.path]);
   }
