@@ -28,3 +28,8 @@ player/.kotlin/
 player-mac/build/
 player-mac/.build/
 player-mac/.swiftpm/
+
+# WreckBox Player for iPhone (Xcode)
+ios/build/
+ios/Unused/
+xcuserdata/
