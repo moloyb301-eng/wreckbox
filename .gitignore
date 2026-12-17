@@ -1,0 +1,11 @@
+# only what is ours: the rest is downloaded or built, or private
+/*
+!/.gitignore
+!/README.md
+!/pilink/
+!/rockbox-changes/
+!/update-and-run.sh
+!/ramboot.dfu
+pilink/venv/
+__pycache__/
+*.log

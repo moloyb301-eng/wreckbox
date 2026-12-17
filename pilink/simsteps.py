@@ -1,0 +1,5 @@
+time.sleep(11); shot('00-home'); press('select'); time.sleep(.6); shot('01-phone'); wheel('down', 1, .3); press('select'); time.sleep(3); shot('02-songs'); press('menu')
+wheel('down', 2, .3); press('select'); time.sleep(1); shot('03-flow-first'); time.sleep(4); shot('04-flow'); wheel('down', 3, .3); time.sleep(4); shot('05-flow3')
+ctlw(f"K {K['down']:x}"); time.sleep(.07); shot('06-gliding'); time.sleep(1); wheel('down', 40, .03); shot('07-fast'); time.sleep(3); shot('08-rest')
+press('select'); time.sleep(1); shot('09-album'); press('select'); time.sleep(4); shot('10-np'); press('menu'); time.sleep(.5); shot('11-album-mini'); press('menu'); time.sleep(3); shot('12-flow-back')
+hold('select', 12); time.sleep(2.5); shot('13-albumlist'); press('menu'); press('menu'); time.sleep(1); shot('14-home'); hold('play', 12); wheel('up', 2, .05); shot('15-volume')

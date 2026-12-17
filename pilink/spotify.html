@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>WreckBox: Spotify player</title><body style="background:#08080a;color:#adadb0;font:16px sans-serif;padding:40px">Spotify plays here. Leave this window open.
+<script>
+const post=(k,v)=>wbpost(JSON.stringify(Object.assign({k:k},v)))
+window.onSpotifyWebPlaybackSDKReady=()=>{
+  const p=new Spotify.Player({name:'WreckBox',volume:0,getOAuthToken:cb=>fetch('/token',{method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).then(d=>cb(d.token))})
+  window.wb={volume:v=>p.setVolume(v),pause:()=>p.pause(),resume:()=>p.resume(),seek:s=>p.seek(Math.round(s*1000)),next:()=>p.nextTrack(),prev:()=>p.previousTrack()}
+  p.addListener('ready',e=>post('ready',{id:e.device_id}));p.addListener('not_ready',()=>post('not_ready',{}))
+  for(const t of ['initialization_error','authentication_error','account_error','playback_error','autoplay_failed'])p.addListener(t,e=>post('error',{type:t,message:(e&&e.message)||t}))
+  p.addListener('player_state_changed',s=>{const t=s&&s.track_window&&s.track_window.current_track;if(!t){post('state',{uri:null});return}
+    const im=(t.album.images||[]).slice().sort((a,b)=>Math.abs((a.width||300)-300)-Math.abs((b.width||300)-300))[0]
+    post('state',{uri:t.uri,name:t.name,artist_names:t.artists.map(a=>a.name),album_name:t.album.name,album_cover_url:im?im.url:'',paused:s.paused,loading:!!s.loading,position:s.position,duration:s.duration,before:(s.track_window.previous_tracks||[]).map(x=>x.uri)})})
+  p.connect()
+}
+</script><script src="https://sdk.scdn.co/spotify-player.js"></script></body>
