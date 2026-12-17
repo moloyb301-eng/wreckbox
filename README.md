@@ -21,6 +21,7 @@ DJ library manager: your Spotify and YouTube playlists become one library; track
 core/      Rust engine (decoding, analysis, tag writing) — shared by every platform, C ABI for Dart
 app/       Flutter app (Windows, macOS, Android)
 sidecar/   slsk_sync.py — the track sync helper (bundled with an embedded Python on desktop)
+pod/       WreckBox Pod: an iPod nano as the screen and controls of a Raspberry Pi player (in development)
 relay/     Cloudflare Worker: bug reports → GitHub issues (→ email)
 docs/      Friend guide and release guide
 .github/   CI: tests, Windows / Mac / Android builds, releases to the public releases repo
@@ -43,4 +44,5 @@ WRECKBOX_TEST_LIBRARY="$HOME/Music/DJ Library" flutter test   # tests run on a C
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Except the changes to Rockbox in `pod/rockbox-changes/` and `pod/ramboot.dfu`, which are GPL 2 or later
+like Rockbox itself, and the fonts, which are under the SIL Open Font License.

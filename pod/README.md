@@ -32,6 +32,8 @@ Next:
 
 ## Building
 
+The scripts expect this folder at `~/rockbox-dev`.
+
 Rockbox needs its own ARM compiler (`rockbox/tools/rockboxdev.sh`, target `a`).
 
 ```sh
@@ -53,4 +55,6 @@ Sign-ins are kept in `~/.config/wreckbox-pod` and covers in `~/.cache/wreckbox-p
 
 ## Licences
 
-Rockbox and the changes to it: GPL 2 or later. Urbanist and Doto: SIL Open Font License, see `pilink/fonts`.
+- `rockbox-changes/`, `ramboot.dfu` and `pilink/old/pilink-v3.c`: GPL 2 or later, as Rockbox is. See `rockbox-changes/COPYING`. Source: <https://github.com/Rockbox/rockbox> at the commit in `rockbox-changes/BASE`, with these changes.
+- Urbanist and Doto: SIL Open Font License, see `pilink/fonts`.
+- The rest: MIT, like the rest of WreckBox.

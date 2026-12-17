@@ -6,7 +6,7 @@ A short guide for the owner (not a coder) and anyone helping. Claude follows it 
 
 | Repo | Public? | What's in it |
 |---|---|---|
-| `wreckbox` (this one) | public | Engine (`core/`), WreckBox app for Windows / macOS / Android (`app/`), WreckBox Player (`player/`), account server (`api/`), bug relay (`relay/`), Soulseek downloader (`sidecar/`) |
+| `wreckbox` (this one) | public | Engine (`core/`), WreckBox app for Windows / macOS / Android (`app/`), WreckBox Player (`player/`), account server (`api/`), bug relay (`relay/`), Soulseek downloader (`sidecar/`), WreckBox Pod, the iPod + Raspberry Pi player (`pod/`) |
 | `wreckbox-mac` | public | The Mac app (Swift) |
 | `wreckbox-releases` | public | Download files only — the apps check it for updates. Its `windows-native` branch holds the native Windows app, worked on separately; leave it alone. |
 | `wreckbox-home`, `wreckbox-car` | private | Raspberry Pi players |
@@ -59,4 +59,4 @@ Version numbers: `MAJOR.MINOR.PATCH` — bump PATCH for fixes (0.6.**2**), MINOR
 ## Licence
 
 The code is MIT-licensed ([LICENSE](../LICENSE)): anyone may use or change it as long as they keep the copyright
-notice.
+notice. The Rockbox changes in `pod/` are the exception: they are GPL 2 or later, as Rockbox is.
